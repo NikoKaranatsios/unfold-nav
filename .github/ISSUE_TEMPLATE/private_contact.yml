@@ -1,0 +1,11 @@
+name: Request a private contact channel
+description: Ask the maintainer to provide a private channel. This request is public.
+title: Request a private contact channel
+body:
+  - type: checkboxes
+    attributes:
+      label: Public request confirmation
+      description: Keep the preset title and share incident details only through the private channel.
+      options:
+        - label: I confirm that this public issue contains no incident details.
+          required: true

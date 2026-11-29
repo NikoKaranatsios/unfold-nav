@@ -513,6 +513,17 @@ describe('public element API', () => {
     expect(nav.shadowRoot!.querySelector('.icon-own .glyph')?.textContent).toBe(icon);
   });
 
+  it.each(['', 'application/octet-stream', 'image/gif'])('renders an inline GIF with data URL type %j', (type) => {
+    const icon = `data:${type};base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7`;
+    const nav = make({
+      triggerIcon: icon,
+      pages: [{ id: 'home', label: 'Home', icon: () => icon }],
+    });
+    nav.open();
+    expect(nav.shadowRoot!.querySelector('.icon-own img')?.getAttribute('src')).toBe(icon);
+    expect(node(nav, 'home').querySelector('.icon img')?.getAttribute('src')).toBe(icon);
+  });
+
   it('supports explicit trusted markup and clones supplied DOM nodes', () => {
     const source = document.createElement('span');
     source.textContent = 'DOM icon';

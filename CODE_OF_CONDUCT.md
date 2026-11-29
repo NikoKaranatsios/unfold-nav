@@ -58,9 +58,9 @@ representative at an online or offline event.
 
 ## Enforcement
 
-To report privately, contact the maintainer @NikoKaranatsios via GitHub (for
-example, open an issue asking for a private contact channel without including
-any details). Do not post details of the incident publicly.
+To report an incident, use [Request a private contact channel](https://github.com/NikoKaranatsios/unfold-nav/issues/new?template=private_contact.yml).
+The request is public. Keep the preset title and share incident details only
+after the maintainer provides a private channel.
 
 The maintainer will review and investigate complaints promptly and fairly and
 respect the privacy and security of the reporter.

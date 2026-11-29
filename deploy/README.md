@@ -15,6 +15,9 @@ The server runs as UID 1000 on port 8080, with a read-only filesystem and a
 `/health` endpoint. HTML revalidates on each visit. Hashed assets can be cached
 for a year. Missing files return 404.
 
+The CI smoke test waits for `/health`, then checks `/` and `/site.html` from
+inside the container.
+
 To try the image locally:
 
 ```bash

@@ -148,6 +148,8 @@ nav.pages = [{ label: 'Home', href: '/', icon: 'House' }];
 
 Pages without an icon show their first letter.
 
+Image data URLs are passed to an `<img>` element, including URLs that omit the media type.
+
 Plain strings such as `'<svg …>…</svg>'` render as text. To migrate an existing markup icon,
 wrap application-owned or sanitized markup in `trustedIcon(markup)` imported from `unfold-nav`,
 or supply a DOM node. `trustedIcon()` parses markup as supplied and follows the host page's

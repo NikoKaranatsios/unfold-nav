@@ -20,7 +20,7 @@ function isImageUrl(value: string): boolean {
   try {
     const { protocol, hostname } = new URL(value, document.baseURI);
     if (protocol === 'file:') return hostname === '' && document.location?.protocol === 'file:';
-    return protocol === 'http:' || protocol === 'https:' || protocol === 'blob:' || /^data:image\//i.test(value);
+    return protocol === 'http:' || protocol === 'https:' || protocol === 'blob:' || protocol === 'data:';
   } catch {
     return false;
   }
