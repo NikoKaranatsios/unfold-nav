@@ -23,6 +23,7 @@ import type { NavPage, SelectDetail, UnfoldNavOptions, UnfoldNavStrings } from '
 import { DEFAULT_OPTIONS, DEFAULT_STRINGS, normalizeOptions } from './options.js';
 import { updateInsets } from './insets.js';
 import { navigationUrl } from './navigation.js';
+import { isPopoverOpen, presentDialog, supportsPopover } from './dialog.js';
 export { DEFAULT_OPTIONS, DEFAULT_STRINGS } from './options.js';
 
 type OptionKey = keyof UnfoldNavOptions;
@@ -76,7 +77,6 @@ function parseAttribute(key: OptionKey, value: string | null): unknown {
 
 const HUB = Symbol('hub');
 const INSET_EDGES = ['top', 'right', 'bottom', 'left'] as const;
-const SUPPORTS_POPOVER = typeof HTMLElement !== 'undefined' && 'showPopover' in HTMLElement.prototype;
 const Base: typeof HTMLElement =
   typeof HTMLElement === 'undefined' ? (class {} as unknown as typeof HTMLElement) : HTMLElement;
 
@@ -174,6 +174,7 @@ export class UnfoldNav extends Base {
   private closeTimer = 0;
   private resizeFrame = 0;
   private openingClick = false;
+  private presentingDialog = false;
   private lastPointerUp = -Infinity;
   private typeahead = { text: '', at: 0 };
   private lastKeyActivation = -Infinity;
@@ -186,7 +187,7 @@ export class UnfoldNav extends Base {
     super();
     this.els = buildView(this.attachShadow({ mode: 'open' }));
     // Drag mode shows the dialog as a (non-modal) top-layer popover; tapping and keyboard use showModal().
-    if (SUPPORTS_POPOVER) this.els.overlay.setAttribute('popover', 'manual');
+    if (supportsPopover(this.els.overlay)) this.els.overlay.setAttribute('popover', 'manual');
     // Only toggles attributes: touching the slot's own children would fire slotchange again.
     this.els.iconSlot.addEventListener('slotchange', () => this.syncSlotted());
 
@@ -278,7 +279,7 @@ export class UnfoldNav extends Base {
     // Leave the modal state right away, so the page and the button are usable during the exit animation.
     if (overlay.open) {
       overlay.close();
-      if (SUPPORTS_POPOVER) {
+      if (supportsPopover(overlay)) {
         try {
           overlay.showPopover();
         } catch {
@@ -460,19 +461,14 @@ export class UnfoldNav extends Base {
     }
   }
 
-  /** Modal (tap/keyboard) or a non-modal top-layer popover (drag, where the button keeps the pointer). */
   private present(modal: boolean) {
-    const ov = this.els.overlay;
+    this.presentingDialog = true;
     try {
-      if (modal) {
-        if (SUPPORTS_POPOVER && ov.matches(':popover-open')) ov.hidePopover();
-        if (!ov.open) ov.showModal();
-      } else if (!ov.open && !(SUPPORTS_POPOVER && ov.matches(':popover-open'))) {
-        if (SUPPORTS_POPOVER) ov.showPopover();
-        else ov.show();
-      }
+      presentDialog(this.els.overlay, modal);
     } catch {
       /* already in that state */
+    } finally {
+      this.presentingDialog = false;
     }
   }
 
@@ -501,7 +497,7 @@ export class UnfoldNav extends Base {
     const { overlay } = this.els;
     try {
       if (overlay.open) overlay.close();
-      if (SUPPORTS_POPOVER && overlay.matches(':popover-open')) overlay.hidePopover();
+      if (isPopoverOpen(overlay)) overlay.hidePopover();
     } catch {
       /* not open */
     }
@@ -520,11 +516,7 @@ export class UnfoldNav extends Base {
 
   /** The browser closed the dialog by itself (a close request without user activation). */
   private onDialogClose = () => {
-    if (
-      this.state === 'open' &&
-      !this.els.overlay.open &&
-      !(SUPPORTS_POPOVER && this.els.overlay.matches(':popover-open'))
-    ) {
+    if (this.state === 'open' && !this.presentingDialog && !this.els.overlay.open && !isPopoverOpen(this.els.overlay)) {
       this.finishClose();
       this.emit('unfold-close');
       this.els.trigger.focus({ preventScroll: true });

@@ -147,6 +147,39 @@ describe('public element API', () => {
     expect(nav.shadowRoot!.querySelectorAll('.node')).toHaveLength(0);
   });
 
+  it('promotes a non-Popover hold to a modal dialog on release', () => {
+    const nav = make({ holdDelay: 20 });
+    const trigger = nav.shadowRoot!.querySelector<HTMLButtonElement>('.trigger')!;
+    const dialog = nav.shadowRoot!.querySelector('dialog')!;
+    Object.defineProperty(dialog, 'showPopover', { value: undefined });
+    dialog.removeAttribute('popover');
+    const show = vi.spyOn(dialog, 'show');
+    const close = vi.spyOn(dialog, 'close');
+    const showModal = vi.spyOn(dialog, 'showModal').mockImplementation(() => {
+      if (dialog.open) throw new DOMException('The non-modal dialog is already open', 'InvalidStateError');
+      dialog.open = true;
+    });
+    const closed = vi.fn();
+    nav.addEventListener('unfold-close', closed);
+    const pointer = { pointerId: 1, isPrimary: true, pointerType: 'mouse', button: 0, clientX: 512, clientY: 384 };
+
+    trigger.dispatchEvent(new PointerEvent('pointerdown', pointer));
+    vi.advanceTimersByTime(nav.holdDelay);
+    expect(show).toHaveBeenCalledOnce();
+    expect(dialog.open).toBe(true);
+    expect(showModal).not.toHaveBeenCalled();
+
+    trigger.dispatchEvent(new PointerEvent('pointerup', pointer));
+    expect(close).toHaveBeenCalledBefore(showModal);
+    expect(showModal).toHaveBeenCalledOnce();
+    // Native browsers can deliver close after the dialog is already modal again.
+    dialog.dispatchEvent(new Event('close'));
+    expect(dialog.open).toBe(true);
+    expect(nav.isOpen).toBe(true);
+    expect(nav.shadowRoot!.activeElement).toBe(node(nav, 'home'));
+    expect(closed).not.toHaveBeenCalled();
+  });
+
   it('aggregates insets and restores the host value after the last nav disconnects', () => {
     const style = document.documentElement.style;
     style.setProperty('--unfold-inset-bottom', '12px');
