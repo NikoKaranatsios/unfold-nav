@@ -18,7 +18,8 @@ export function trustedIcon(markup: string): () => DocumentFragment {
 function isImageUrl(value: string): boolean {
   if (value.startsWith('<') || !URL_LIKE.test(value)) return false;
   try {
-    const { protocol } = new URL(value, document.baseURI);
+    const { protocol, hostname } = new URL(value, document.baseURI);
+    if (protocol === 'file:') return hostname === '' && document.location?.protocol === 'file:';
     return protocol === 'http:' || protocol === 'https:' || protocol === 'blob:' || /^data:image\//i.test(value);
   } catch {
     return false;

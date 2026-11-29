@@ -58,12 +58,12 @@ representative at an online or offline event.
 
 ## Enforcement
 
-Report abusive, harassing, or otherwise unacceptable behavior privately to the
-[repository owner](https://github.com/NikoKaranatsios). Use
-[GitHub private vulnerability reporting](https://github.com/NikoKaranatsios/unfold-nav/security/advisories/new)
-for reports that also concern a security vulnerability. The owner will review and
-investigate complaints promptly and fairly and respect the privacy and security
-of the reporter.
+To report privately, contact the maintainer @NikoKaranatsios via GitHub (for
+example, open an issue asking for a private contact channel without including
+any details). Do not post details of the incident publicly.
+
+The maintainer will review and investigate complaints promptly and fairly and
+respect the privacy and security of the reporter.
 
 ## Enforcement Guidelines
 

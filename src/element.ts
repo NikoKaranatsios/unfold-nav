@@ -447,7 +447,7 @@ export class UnfoldNav extends Base {
     overlay.dataset.mode = mode;
     overlay.removeAttribute('aria-hidden');
     hub.tabIndex = 0;
-    this.present(mode === 'tap');
+    if (!this.present(mode === 'tap')) return;
     trigger.setAttribute('aria-expanded', 'true');
     this.measure();
     this.render();
@@ -461,15 +461,16 @@ export class UnfoldNav extends Base {
     }
   }
 
-  private present(modal: boolean) {
+  private present(modal: boolean): boolean {
     this.presentingDialog = true;
     try {
-      presentDialog(this.els.overlay, modal);
+      presentDialog(this.els.overlay, modal, () => this.isOpen);
     } catch {
       /* already in that state */
     } finally {
       this.presentingDialog = false;
     }
+    return this.isOpen && this.isConnected;
   }
 
   private finishClose() {
@@ -1344,7 +1345,7 @@ export class UnfoldNav extends Base {
     this.openingClick = true;
     this.els.overlay.dataset.mode = 'tap';
     window.removeEventListener('keydown', this.onWindowKey, true);
-    this.present(true);
+    if (!this.present(true)) return;
     this.render();
     const id = focusId ?? this.initialFocusId();
     if (id) this.focusNode(id, false);

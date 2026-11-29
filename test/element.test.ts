@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import type { DetachedWindowAPI } from 'happy-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createUnfoldNav, define, trustedIcon, UnfoldNav } from '../src/index.js';
 import * as geometry from '../src/layout.js';
@@ -178,6 +179,39 @@ describe('public element API', () => {
     expect(nav.isOpen).toBe(true);
     expect(nav.shadowRoot!.activeElement).toBe(node(nav, 'home'));
     expect(closed).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['closes the nav', (nav: UnfoldNav) => nav.close()],
+    ['disconnects the nav', (nav: UnfoldNav) => nav.remove()],
+  ])('does not reopen the dialog when restored focus %s', (_, interrupt) => {
+    const nav = make({ holdDelay: 20 });
+    const trigger = nav.shadowRoot!.querySelector<HTMLButtonElement>('.trigger')!;
+    const dialog = nav.shadowRoot!.querySelector('dialog')!;
+    Object.defineProperty(dialog, 'showPopover', { value: undefined });
+    dialog.removeAttribute('popover');
+    vi.spyOn(dialog, 'close').mockImplementation(() => {
+      dialog.open = false;
+      // Emulate the synchronous focus restoration performed by native dialog.close().
+      trigger.focus();
+    });
+    const showModal = vi.spyOn(dialog, 'showModal');
+    const onFocus = vi.fn(() => interrupt(nav));
+    trigger.addEventListener('focus', onFocus);
+    const pointer = { pointerId: 1, isPrimary: true, pointerType: 'mouse', button: 0, clientX: 512, clientY: 384 };
+
+    trigger.dispatchEvent(new PointerEvent('pointerdown', pointer));
+    vi.advanceTimersByTime(nav.holdDelay);
+    expect(dialog.open).toBe(true);
+    trigger.dispatchEvent(new PointerEvent('pointerup', pointer));
+
+    expect(onFocus).toHaveBeenCalledOnce();
+    expect(showModal).not.toHaveBeenCalled();
+    expect(dialog.open).toBe(false);
+    expect(nav.isOpen).toBe(false);
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    vi.runAllTimers();
+    expect(nav.shadowRoot!.querySelector('.node')).toBeNull();
   });
 
   it('aggregates insets and restores the host value after the last nav disconnects', () => {
@@ -392,6 +426,27 @@ describe('public element API', () => {
     expect(nav.shadowRoot!.querySelectorAll('.node')).toHaveLength(0);
   });
 
+  it('stops opening when the modal dialog moves focus and the focus handler closes the nav', () => {
+    const nav = make();
+    const trigger = nav.shadowRoot!.querySelector('.trigger')!;
+    const dialog = nav.shadowRoot!.querySelector('dialog')!;
+    const hub = dialog.querySelector<HTMLButtonElement>('.hub')!;
+    const opened = vi.fn();
+    nav.addEventListener('unfold-open', opened);
+    hub.addEventListener('focus', () => nav.close());
+    vi.spyOn(dialog, 'showModal').mockImplementation(() => {
+      dialog.open = true;
+      hub.focus();
+    });
+
+    nav.open();
+
+    expect(opened).not.toHaveBeenCalled();
+    expect(dialog.open).toBe(false);
+    expect(nav.isOpen).toBe(false);
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+  });
+
   it('falls back from broken icon callbacks and applies resolver updates to visible pages', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const nav = make({
@@ -433,6 +488,29 @@ describe('public element API', () => {
       expect(node(nav, id).querySelector('.glyph')?.textContent).toBe(markup);
     }
     expect(nav.shadowRoot!.querySelector('[data-fixture]')).toBeNull();
+  });
+
+  it('renders local image icon URLs on file pages', () => {
+    const { happyDOM } = window as unknown as { happyDOM: DetachedWindowAPI };
+    const originalUrl = location.href;
+    happyDOM.setURL('file:///unfold-nav-fixture/index.html');
+    try {
+      const nav = make({
+        triggerIcon: './icons/menu.svg',
+        pages: [{ id: 'home', label: 'Home', icon: './icons/home.svg' }],
+      });
+      nav.open();
+      expect(nav.shadowRoot!.querySelector('.icon-own img')?.getAttribute('src')).toBe('./icons/menu.svg');
+      expect(node(nav, 'home').querySelector('.icon img')?.getAttribute('src')).toBe('./icons/home.svg');
+    } finally {
+      happyDOM.setURL(originalUrl);
+    }
+  });
+
+  it('keeps file image icon URLs as text on web pages', () => {
+    const icon = 'file:///unfold-nav-fixture/icons/home.svg';
+    const nav = make({ triggerIcon: icon });
+    expect(nav.shadowRoot!.querySelector('.icon-own .glyph')?.textContent).toBe(icon);
   });
 
   it('supports explicit trusted markup and clones supplied DOM nodes', () => {
