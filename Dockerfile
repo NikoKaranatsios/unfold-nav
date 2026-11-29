@@ -1,11 +1,4 @@
-FROM golang:1.27.3-alpine AS caddy-build
-ENV GOMAXPROCS=2
-RUN apk add --no-cache git
-WORKDIR /src
-RUN git clone --depth 1 --branch v2.11.7 https://github.com/caddyserver/caddy.git .
-RUN go get golang.org/x/net@v0.60.0 && CGO_ENABLED=0 go build -trimpath -o /tmp/caddy ./cmd/caddy
-
-FROM node:24.22.1-bookworm-slim AS build
+FROM node:24.22.1-bookworm-slim@sha256:be8204d4bd327363357f532187b752ff62759c31bedf98e9e18fc08c9cbd605c AS build
 
 WORKDIR /app
 RUN npm install --global pnpm@12.8.1
@@ -16,10 +9,7 @@ COPY src ./src
 COPY demo ./demo
 RUN pnpm build:showcase
 
-FROM caddy:2.11.7-alpine
-RUN apk upgrade --no-cache
-COPY --from=caddy-build /tmp/caddy /usr/bin/caddy
-
+FROM caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
 COPY --chmod=644 deploy/Caddyfile /etc/caddy/Caddyfile
 COPY --from=build /app/showcase-dist /srv
 ENV XDG_DATA_HOME=/tmp/caddy-data
