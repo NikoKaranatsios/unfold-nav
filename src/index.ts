@@ -2,6 +2,7 @@ import { UnfoldNav } from './element.js';
 import type { SelectDetail, UnfoldNavOptions } from './types.js';
 
 export { UnfoldNav, DEFAULT_OPTIONS, DEFAULT_STRINGS } from './element.js';
+export { trustedIcon } from './icons.js';
 export { buildTree, findCurrent } from './tree.js';
 export { placeFan, layoutGraph, placeLabel } from './layout.js';
 export type * from './types.js';

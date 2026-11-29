@@ -1,10 +1,10 @@
 /**
  * Anything that can be rendered as an icon:
- * - inline SVG / HTML markup: `'<svg …>…</svg>'` (treated as trusted markup)
  * - an image URL: `'/icons/home.svg'`, `'https://…/a.png'`, `'data:image/…'`
  * - an emoji or short text: `'🏠'`, `'A'`
  * - a name your `iconResolver` understands: `'home'`
  * - a DOM node (cloned per use) or a function returning one of the above
+ * - trusted SVG or HTML wrapped with `trustedIcon(markup)`
  */
 export type IconSource = string | Node | (() => Node | string);
 
@@ -113,7 +113,7 @@ export interface UnfoldNavOptions {
   strings: Partial<UnfoldNavStrings>;
   /** Icon for the button. Defaults to a small graph glyph. */
   triggerIcon: IconSource | undefined;
-  /** Turn icon names (`icon: 'home'`) into markup or nodes, e.g. from an icon library. */
+  /** Turn icon names (`icon: 'home'`) into text, image URLs or DOM nodes, e.g. from an icon library. */
   iconResolver: ((name: string, page?: NavPage) => Node | string | null | undefined) | undefined;
   /** Custom navigation for client-side routers. Called instead of `location.assign`. */
   navigate: ((page: NavPage, detail: SelectDetail) => void) | undefined;

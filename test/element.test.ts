@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createUnfoldNav, define, UnfoldNav } from '../src/index.js';
+import { createUnfoldNav, define, trustedIcon, UnfoldNav } from '../src/index.js';
 import * as geometry from '../src/layout.js';
 import type { NavPage, UnfoldNavOptions } from '../src/types.js';
 
@@ -376,6 +376,61 @@ describe('public element API', () => {
     nav.iconResolver = () => '★';
     expect(node(nav, 'home').querySelector('.glyph')?.textContent).toBe('★');
     expect(nav.isOpen).toBe(true);
+  });
+
+  it('renders markup-like icon strings as text at every icon input', () => {
+    const markup = '<svg data-fixture="icon"><text>Icon</text></svg>';
+    const nav = make({
+      pages: {
+        label: 'Root',
+        icon: markup,
+        children: [
+          { id: 'direct', label: 'Direct', icon: markup },
+          { id: 'callback', label: 'Callback', icon: () => markup },
+          { id: 'resolved', label: 'Resolved', icon: 'fixture' },
+        ],
+      },
+      iconResolver: () => markup,
+    });
+    expect(nav.shadowRoot!.querySelector('.icon-own')?.textContent).toBe(markup);
+    nav.setAttribute('trigger-icon', markup);
+    nav.open();
+    expect(nav.shadowRoot!.querySelector('.icon-own')?.textContent).toBe(markup);
+    for (const id of ['direct', 'callback', 'resolved']) {
+      expect(node(nav, id).querySelector('.glyph')?.textContent).toBe(markup);
+    }
+    expect(nav.shadowRoot!.querySelector('[data-fixture]')).toBeNull();
+  });
+
+  it('supports explicit trusted markup and clones supplied DOM nodes', () => {
+    const source = document.createElement('span');
+    source.textContent = 'DOM icon';
+    const nav = make({
+      pages: [{ id: 'home', label: 'Home', icon: source }],
+      triggerIcon: trustedIcon('<svg viewBox="0 0 24 24"><path d="M0 0h12"/></svg>'),
+    });
+    nav.open();
+    expect(nav.shadowRoot!.querySelector('.icon-own svg path')?.getAttribute('d')).toBe('M0 0h12');
+    const rendered = node(nav, 'home').querySelector('.icon span');
+    expect(rendered?.textContent).toBe(source.textContent);
+    expect(rendered).not.toBe(source);
+  });
+
+  it('builds and opens with default icons when HTML parsing sinks reject strings', () => {
+    const reject = () => {
+      throw new TypeError('TrustedHTML required');
+    };
+    vi.spyOn(ShadowRoot.prototype, 'innerHTML', 'set').mockImplementation(reject);
+    vi.spyOn(Element.prototype, 'innerHTML', 'set').mockImplementation(reject);
+    vi.spyOn(HTMLTemplateElement.prototype, 'innerHTML', 'set').mockImplementation(reject);
+    const warn = vi.spyOn(console, 'warn');
+    const nav = make();
+    nav.open();
+    expect(nav.shadowRoot!.querySelectorAll('.icon-own svg circle')).toHaveLength(4);
+    expect(nav.shadowRoot!.querySelector('.hub-icon svg path')).not.toBeNull();
+    key(node(nav, 'docs'), 'ArrowRight');
+    expect(nav.shadowRoot!.querySelector('.hub[data-icon="back"] svg path')).not.toBeNull();
+    expect(warn).not.toHaveBeenCalled();
   });
 
   it('clears active label parts when labels are disabled while the menu is open', () => {

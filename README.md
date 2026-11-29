@@ -135,7 +135,6 @@ root page's `icon` then becomes the button icon.
 
 An `icon` can be:
 
-- inline SVG markup: `'<svg viewBox="0 0 24 24">…</svg>'` (inserted as-is, so only use markup you trust)
 - an image URL: `'/icons/home.svg'`, `'https://…'`, `'data:image/…'`
 - an emoji or short text: `'🏠'`, `'A'`
 - a DOM node (cloned for each use), or a function that returns any of the above
@@ -148,6 +147,12 @@ nav.pages = [{ label: 'Home', href: '/', icon: 'House' }];
 ```
 
 Pages without an icon show their first letter.
+
+Plain strings such as `'<svg …>…</svg>'` render as text. To migrate an existing markup icon,
+wrap application-owned or sanitized markup in `trustedIcon(markup)` imported from `unfold-nav`,
+or supply a DOM node. `trustedIcon()` parses markup as supplied and follows the host page's
+Trusted Types policy. On pages that enforce Trusted Types without a default policy, pass a DOM
+node, for example an SVG created by an icon library.
 
 ## Options
 
@@ -245,7 +250,7 @@ nav.navigate = (page) => {
 };
 ```
 
-Default browser navigation supports relative links, HTTP(S), `mailto:`, `tel:` and `sms:`. Other protocols are ignored with a warning. Use a custom router or canceled selection event for application-specific URLs. Page labels are rendered as text; SVG/HTML icons and icon resolvers accept **trusted markup only**, so never feed them unsanitized user input.
+Default browser navigation supports relative links, HTTP(S), `mailto:`, `tel:` and `sms:`. Other protocols are ignored with a warning. Use a custom router or canceled selection event for application-specific URLs. Page labels and ordinary icon markup strings are rendered as text. Keep untrusted input out of `trustedIcon()` and any application code that turns icon data into DOM nodes.
 
 ### React and server-rendered apps
 

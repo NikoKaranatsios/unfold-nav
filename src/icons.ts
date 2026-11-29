@@ -1,14 +1,31 @@
 import type { IconSource, NavPage } from './types.js';
 
-export type IconResolver = ((name: string, page?: NavPage) => Node | string | null | undefined) | undefined;
+type IconResolver = ((name: string, page?: NavPage) => Node | string | null | undefined) | undefined;
 
 const URL_LIKE = /^(https?:|data:|blob:|\/|\.\.?\/)|\.(svg|png|jpe?g|gif|webp|avif)(\?.*)?$/i;
 const ICON_NAME = /^[a-z][\w-]{2,}$/i;
+export const SVG_NS = 'http://www.w3.org/2000/svg';
 
-/**
- * Turns an `IconSource` into DOM. Returns null when there is nothing to show (the caller falls back to a
- * monogram). Markup strings are inserted as-is, so only pass markup you trust.
- */
+/** Opt in to parsing application-owned or sanitized SVG/HTML as an icon. */
+export function trustedIcon(markup: string): () => DocumentFragment {
+  return () => {
+    const template = document.createElement('template');
+    template.innerHTML = markup;
+    return template.content;
+  };
+}
+
+function isImageUrl(value: string): boolean {
+  if (value.startsWith('<') || !URL_LIKE.test(value)) return false;
+  try {
+    const { protocol } = new URL(value, document.baseURI);
+    return protocol === 'http:' || protocol === 'https:' || protocol === 'blob:' || /^data:image\//i.test(value);
+  } catch {
+    return false;
+  }
+}
+
+/** Turns an icon into DOM, falling back to a monogram when it cannot be resolved. */
 export function renderIcon(src: IconSource | undefined, resolve: IconResolver, page?: NavPage, depth = 0): Node | null {
   try {
     return buildIcon(src, resolve, page, depth);
@@ -29,12 +46,7 @@ function buildIcon(
   if (typeof src !== 'string') return src.cloneNode(true);
 
   const s = src.trim();
-  if (s.startsWith('<')) {
-    const t = document.createElement('template');
-    t.innerHTML = s;
-    return t.content;
-  }
-  if (URL_LIKE.test(s)) {
+  if (isImageUrl(s)) {
     const img = document.createElement('img');
     img.src = s;
     img.alt = '';
@@ -59,16 +71,41 @@ export function monogram(label: string): HTMLElement {
   return el;
 }
 
-const svg = (body: string) =>
-  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+export function svgElement<K extends keyof SVGElementTagNameMap>(
+  doc: Document,
+  tag: K,
+  attrs: Record<string, string>,
+): SVGElementTagNameMap[K] {
+  const node = doc.createElementNS(SVG_NS, tag);
+  for (const [name, value] of Object.entries(attrs)) node.setAttribute(name, value);
+  return node;
+}
 
-/** A small graph unfolding upwards; rotated towards wherever the graph will open. */
-export const GRAPH_ICON = svg(
-  '<path d="M12 17.5 6 8.6M12 17.5V6.2M12 17.5l6-8.9"/>' +
-    '<circle cx="12" cy="18.2" r="2.5" fill="currentColor" stroke="none"/>' +
-    '<circle cx="5.6" cy="8" r="2" fill="currentColor" stroke="none"/>' +
-    '<circle cx="12" cy="5.4" r="2" fill="currentColor" stroke="none"/>' +
-    '<circle cx="18.4" cy="8" r="2" fill="currentColor" stroke="none"/>',
-);
-export const CLOSE_ICON = svg('<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>');
-export const BACK_ICON = svg('<path d="M19 12H5.5M11 6l-6 6 6 6"/>');
+export function builtInIcon(doc: Document, name: 'graph' | 'close' | 'back'): SVGSVGElement {
+  const icon = svgElement(doc, 'svg', {
+    viewBox: '0 0 24 24',
+    fill: 'none',
+    stroke: 'currentColor',
+    'stroke-width': '1.8',
+    'stroke-linecap': 'round',
+    'stroke-linejoin': 'round',
+    'aria-hidden': 'true',
+  });
+  const paths = {
+    graph: 'M12 17.5 6 8.6M12 17.5V6.2M12 17.5l6-8.9',
+    close: 'M6.5 6.5l11 11M17.5 6.5l-11 11',
+    back: 'M19 12H5.5M11 6l-6 6 6 6',
+  };
+  icon.append(svgElement(doc, 'path', { d: paths[name] }));
+  if (name === 'graph') {
+    for (const [cx, cy, r] of [
+      ['12', '18.2', '2.5'],
+      ['5.6', '8', '2'],
+      ['12', '5.4', '2'],
+      ['18.4', '8', '2'],
+    ]) {
+      icon.append(svgElement(doc, 'circle', { cx, cy, r, fill: 'currentColor', stroke: 'none' }));
+    }
+  }
+  return icon;
+}

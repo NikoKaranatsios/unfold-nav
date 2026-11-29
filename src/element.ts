@@ -1,4 +1,4 @@
-import { BACK_ICON, CLOSE_ICON, GRAPH_ICON, monogram, renderIcon } from './icons.js';
+import { builtInIcon, monogram, renderIcon, SVG_NS } from './icons.js';
 import {
   hitTest,
   layoutGraph,
@@ -16,7 +16,7 @@ import {
   type Sizes,
   type Vec,
 } from './layout.js';
-import { STYLES } from './styles.js';
+import { buildView } from './view.js';
 import { buildTree, findCurrent, pathTo, type Tree, type TreeNode } from './tree.js';
 import type { NavPage, SelectDetail, UnfoldNavOptions, UnfoldNavStrings } from './types.js';
 
@@ -74,7 +74,6 @@ function parseAttribute(key: OptionKey, value: string | null): unknown {
   return value;
 }
 
-const SVG_NS = 'http://www.w3.org/2000/svg';
 const HUB = Symbol('hub');
 const INSET_EDGES = ['top', 'right', 'bottom', 'left'] as const;
 const SUPPORTS_POPOVER = typeof HTMLElement !== 'undefined' && 'showPopover' in HTMLElement.prototype;
@@ -179,65 +178,13 @@ export class UnfoldNav extends Base {
   private typeahead = { text: '', at: 0 };
   private lastKeyActivation = -Infinity;
 
-  private readonly els: {
-    root: HTMLDivElement;
-    dockBar: HTMLDivElement;
-    dock: HTMLDivElement;
-    trigger: HTMLButtonElement;
-    triggerIcon: HTMLSpanElement;
-    iconSlot: HTMLSlotElement;
-    iconOwn: HTMLSpanElement;
-    overlay: HTMLDialogElement;
-    edges: SVGSVGElement;
-    layer: HTMLDivElement;
-    labels: HTMLDivElement;
-    measure: HTMLDivElement;
-    hub: HTMLButtonElement;
-    hubIcon: HTMLSpanElement;
-    probe: HTMLDivElement;
-  };
+  private readonly els: ReturnType<typeof buildView>;
 
   constructor() {
     if (typeof document === 'undefined')
       throw new Error('[unfold-nav] Create navigation elements in a browser after mounting.');
     super();
-    const shadow = this.attachShadow({ mode: 'open' });
-    shadow.innerHTML = `<style>${STYLES}</style>
-<div class="root" part="root">
-  <div class="dock-bar" part="dock-bar" aria-hidden="true"></div>
-  <div class="dock" part="dock">
-    <button class="trigger" part="trigger" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="graph">
-      <svg class="hold" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47" pathLength="1"/></svg>
-      <span class="trigger-icon" part="trigger-icon" aria-hidden="true"><slot name="icon"></slot><span class="icon-own"></span></span>
-    </button>
-  </div>
-  <dialog class="overlay" part="overlay" id="graph">
-    <div class="backdrop" part="backdrop" aria-hidden="true"></div>
-    <svg class="edges" part="edges" aria-hidden="true"></svg>
-    <div class="layer" role="tree"></div>
-    <div class="labels" aria-hidden="true"><div class="measure"></div></div>
-    <button class="hub" part="hub" type="button"><span class="hub-icon" aria-hidden="true"></span></button>
-  </dialog>
-  <div class="safe-probe" aria-hidden="true"></div>
-</div>`;
-    const $ = <T extends Element>(sel: string) => shadow.querySelector(sel) as T;
-    this.els = {
-      root: $('.root'),
-      dockBar: $('.dock-bar'),
-      dock: $('.dock'),
-      trigger: $('.trigger'),
-      triggerIcon: $('.trigger-icon'),
-      iconSlot: $('slot[name="icon"]'),
-      iconOwn: $('.icon-own'),
-      overlay: $('.overlay'),
-      edges: $('.edges'),
-      layer: $('.layer'),
-      labels: $('.labels'),
-      measure: $('.measure'),
-      hub: $('.hub'),
-      hubIcon: $('.hub-icon'),
-      probe: $('.safe-probe'),
-    };
+    this.els = buildView(this.attachShadow({ mode: 'open' }));
     // Drag mode shows the dialog as a (non-modal) top-layer popover; tapping and keyboard use showModal().
     if (SUPPORTS_POPOVER) this.els.overlay.setAttribute('popover', 'manual');
     // Only toggles attributes: touching the slot's own children would fire slotchange again.
@@ -465,7 +412,7 @@ export class UnfoldNav extends Base {
   private syncIcon() {
     const o = this.opts;
     const custom = renderIcon(o.triggerIcon ?? this.tree.root.page.icon, o.iconResolver);
-    this.els.iconOwn.replaceChildren(custom ?? renderIcon(GRAPH_ICON, undefined)!);
+    this.els.iconOwn.replaceChildren(custom ?? builtInIcon(this.ownerDocument, 'graph'));
     this.els.iconOwn.toggleAttribute('data-custom', !!custom);
     this.syncSlotted();
   }
@@ -811,7 +758,7 @@ export class UnfoldNav extends Base {
     const icon = path.length ? 'back' : 'close';
     if (hub.dataset.icon !== icon) {
       hub.dataset.icon = icon;
-      this.els.hubIcon.innerHTML = path.length ? BACK_ICON : CLOSE_ICON;
+      this.els.hubIcon.replaceChildren(builtInIcon(this.ownerDocument, icon));
     }
     const backTo = path.length > 1 ? byId.get(path[path.length - 2])!.page.label : null;
     hub.setAttribute(

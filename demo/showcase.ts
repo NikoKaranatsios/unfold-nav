@@ -1,4 +1,4 @@
-import { GRAPH_ICON } from '../src/icons';
+import { builtInIcon } from '../src/icons';
 import type { NavPage, Position } from '../src/types';
 import { DESIGNS, designById, designCss, type Design } from './designs';
 import { lucideMarkup } from './icons';
@@ -292,7 +292,7 @@ function set(next: SiteState) {
   $<HTMLAnchorElement>('open-phone').href = url;
 }
 
-document.querySelector('.wordmark .glyph')!.innerHTML = GRAPH_ICON;
+document.querySelector('.wordmark .glyph')!.append(builtInIcon(document, 'graph'));
 buildControls();
 initFrames();
 syncDevice();

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **Breaking icon behavior:** SVG and HTML icon strings now render as text, including strings returned by callbacks and resolvers. Use `trustedIcon(markup)` or a DOM node for application-owned or sanitized markup. For Trusted Types protected pages, use DOM nodes.
+- Build the component and its default icons without HTML parsing so they work on pages that enforce Trusted Types.
+
 ## 1.0.0
 
 The existing navigation, public options, events and styling API become the stable 1.x API.
