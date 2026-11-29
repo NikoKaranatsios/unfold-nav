@@ -1,4 +1,4 @@
-import type { IconSource, UnfoldNavOptions, UnfoldNavStrings } from './types.js';
+import type { IconSource, Position, UnfoldNavOptions, UnfoldNavStrings } from './types.js';
 
 export const DEFAULT_STRINGS: UnfoldNavStrings = Object.freeze({
   pages: 'Pages',
@@ -41,19 +41,25 @@ export function isIconSource(value: unknown): value is IconSource {
   );
 }
 
+export const POSITIONS: readonly Position[] = [
+  'top-left',
+  'top',
+  'top-right',
+  'left',
+  'center',
+  'right',
+  'bottom-left',
+  'bottom',
+  'bottom-right',
+  'inline',
+];
+
+export function isPosition(value: unknown): value is Position {
+  return POSITIONS.some((position) => position === value);
+}
+
 const enums = {
-  position: [
-    'top-left',
-    'top',
-    'top-right',
-    'left',
-    'center',
-    'right',
-    'bottom-left',
-    'bottom',
-    'bottom-right',
-    'inline',
-  ],
+  position: POSITIONS,
   dock: ['float', 'bar'],
   labels: ['auto', 'always', 'hover', 'none'],
   edges: ['curved', 'straight', 'step', 'none'],
@@ -72,7 +78,7 @@ export function normalizeOptions(current: UnfoldNavOptions, patch: Partial<Unfol
     (next as unknown as Record<string, unknown>)[k] = value === undefined ? DEFAULT_OPTIONS[k] : value;
   }
   for (const [key, values] of Object.entries(enums)) {
-    if (!values.includes(next[key as keyof typeof enums]))
+    if (!values.some((value) => value === next[key as keyof typeof enums]))
       throw new TypeError(`[unfold-nav] Invalid ${key}. Expected ${values.join(', ')}.`);
   }
   for (const key of ['nodeSize', 'triggerSize', 'spacing', 'gap', 'holdDelay', 'expandDelay'] as const) {

@@ -3,8 +3,8 @@
  * Driven by the query string (`?industry=&design=&position=`) and, when embedded in the showcase,
  * by `postMessage` so switching looks doesn't reload the frame.
  */
-import { DEFAULT_OPTIONS } from '../src/element';
 import '../src/index';
+import { DEFAULT_OPTIONS, isPosition } from '../src/options';
 import type { NavPage, Position } from '../src/types';
 import { designById, designCss } from './designs';
 import { lucide, lucideMarkup } from './icons';
@@ -16,13 +16,7 @@ export interface SiteState {
   position: Position;
 }
 
-const params = new URLSearchParams(location.search);
-const initial = industryById(params.get('industry') ?? '');
-let state: SiteState = {
-  industry: initial.id,
-  design: params.get('design') ?? initial.design,
-  position: (params.get('position') as Position | null) ?? initial.position,
-};
+let state: SiteState;
 let rendered: SiteState | null = null;
 let currentHref = '/';
 
@@ -47,11 +41,12 @@ addEventListener('message', (e: MessageEvent) => {
   render({ ...state, ...e.data.state });
 });
 
-function render(next: SiteState) {
+function render(next: Omit<SiteState, 'position'> & { position: unknown }) {
   const industry = industryById(next.industry);
   const design = designById(next.design);
+  const position = isPosition(next.position) ? next.position : industry.position;
   const industryChanged = rendered?.industry !== industry.id;
-  state = { industry: industry.id, design: design.id, position: next.position };
+  state = { industry: industry.id, design: design.id, position };
 
   if (industryChanged) {
     currentHref = '/';
@@ -70,7 +65,7 @@ function render(next: SiteState) {
   root.className = [
     `site--${industry.id}`,
     industry.dark ? 'is-dark' : '',
-    `pos-${next.position}`,
+    `pos-${position}`,
     root.classList.contains('has-opened') ? 'has-opened' : '',
     !industryChanged && root.classList.contains('is-subpage') ? 'is-subpage' : '',
   ]
@@ -89,10 +84,10 @@ function render(next: SiteState) {
     edges: DEFAULT_OPTIONS.edges,
     ...design.options,
     theme: design.theme ?? (industry.dark ? 'dark' : 'light'),
-    position: next.position,
+    position,
     // Bottom and side buttons get their own strip so text never sits under them; top buttons live in
     // the site header, and a centred one floats in a gutter the page leaves for it.
-    dock: /^(bottom|left$|right$)/.test(next.position) ? 'bar' : 'float',
+    dock: /^(bottom|left$|right$)/.test(position) ? 'bar' : 'float',
     iconResolver: lucide,
     triggerIcon: undefined,
     label: `${industry.brand} navigation`,
@@ -100,7 +95,7 @@ function render(next: SiteState) {
     ...(industryChanged ? { pages: industry.pages } : {}),
   });
 
-  const slot = next.position === 'inline' ? app.querySelector('.nav-slot')! : document.body;
+  const slot = position === 'inline' ? app.querySelector('.nav-slot')! : document.body;
   if (nav.parentElement !== slot) slot.append(nav);
   rendered = state;
 }
@@ -166,4 +161,6 @@ function showPage(ind: Industry, page: NavPage | null, trail: NavPage[]) {
   scrollTo({ top: 0 });
 }
 
-render(state);
+const params = new URLSearchParams(location.search);
+const initial = industryById(params.get('industry') ?? '');
+render({ industry: initial.id, design: params.get('design') ?? initial.design, position: params.get('position') });

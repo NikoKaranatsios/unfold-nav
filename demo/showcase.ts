@@ -1,21 +1,12 @@
 import { builtInIcon } from '../src/icons';
+import { isPosition, POSITIONS } from '../src/options';
 import type { NavPage, Position } from '../src/types';
 import { DESIGNS, designById, designCss, type Design } from './designs';
 import { lucideMarkup } from './icons';
 import { INDUSTRIES, industryById, type Industry } from './industries';
 import type { SiteState } from './site';
 
-const GRID: Position[] = [
-  'top-left',
-  'top',
-  'top-right',
-  'left',
-  'center',
-  'right',
-  'bottom-left',
-  'bottom',
-  'bottom-right',
-];
+const GRID = POSITIONS.filter((position) => position !== 'inline');
 const DESKTOP = { w: 1280, h: 800 };
 const PHONE = { w: 390, h: 844 };
 
@@ -36,7 +27,7 @@ function readHash(): SiteState | null {
   return {
     industry,
     design: DESIGNS.some((d) => d.id === design) ? design : ind.design,
-    position: [...GRID, 'inline'].includes(position as Position) ? (position as Position) : ind.position,
+    position: isPosition(position) ? position : ind.position,
   };
 }
 
@@ -73,6 +64,7 @@ function buildControls() {
   }
 
   const positions = $('positions');
+  const grid = positions.querySelector('.grid9')!;
   for (const p of GRID) {
     const b = document.createElement('button');
     b.type = 'button';
@@ -81,9 +73,9 @@ function buildControls() {
     b.title = p;
     b.dataset.id = p;
     b.addEventListener('click', () => set({ ...state, position: p }));
-    positions.append(b);
+    grid.append(b);
   }
-  $('inline').addEventListener('click', () => set({ ...state, position: 'inline' }));
+  positions.querySelector('[data-id="inline"]')!.addEventListener('click', () => set({ ...state, position: 'inline' }));
 
   // Arrow keys move within each radio group.
   for (const group of [industries, designs, positions]) {
@@ -134,7 +126,6 @@ function syncControls() {
     radio(b, b.dataset.id === design.id);
   for (const b of document.querySelectorAll<HTMLElement>('#positions [role="radio"]'))
     radio(b, b.dataset.id === state.position);
-  radio($('inline'), state.position === 'inline');
   $('design-blurb').textContent = design.blurb;
 }
 
