@@ -403,10 +403,12 @@ Use Node.js 22.12+ or 24 (recommended), and pnpm 12.8.1. The library has no runt
 
 ```bash
 pnpm install --frozen-lockfile
-pnpm dev          # showcase at http://localhost:5173 (add --host to try it on your phone)
+pnpm dev          # showcase at http://localhost:5173
 pnpm check        # formatting, types, regression tests, build and fresh-package verification
 pnpm build        # dist/unfold-nav.js (ESM), dist/unfold-nav.umd.cjs, type definitions
 ```
+
+For phone testing, adding `--host` exposes the development server to other devices on your LAN. Use it on a trusted network.
 
 Browser target: modern evergreen browsers with Custom Elements, Shadow DOM, `<dialog>` and modern CSS (`color-mix`, individual transforms). Chrome has been checked interactively; test Safari, Firefox and assistive technology in your target environments before rollout. The Popover API puts drag navigation in the top layer; browsers without it use a non-modal dialog. IE and legacy browsers are not supported.
 

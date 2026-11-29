@@ -9,7 +9,7 @@ FROM node:24.22.1-bookworm-slim AS build
 
 WORKDIR /app
 RUN npm install --global pnpm@12.8.1
-COPY package.json pnpm-lock.yaml ./
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile
 COPY index.html site.html vite.config.ts tsconfig.json ./
 COPY src ./src
