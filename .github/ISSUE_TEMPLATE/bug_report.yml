@@ -1,0 +1,27 @@
+name: Bug report
+description: Report a reproducible problem with unfold-nav or its showcase.
+body:
+  - type: markdown
+    attributes:
+      value: Report vulnerabilities privately using the Security tab and **Report a vulnerability**.
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      description: Include a minimal pages array and options or a link to a reproduction.
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Expected and actual behavior
+      description: For visual issues, include a screenshot if available.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Include the unfold-nav version, browser and version, and viewport size.
+    validations:
+      required: true

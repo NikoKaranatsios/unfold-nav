@@ -16,6 +16,7 @@ For layout changes, test desktop and phone sizes, edge and centre positions, lon
 
 Use `pnpm format` before committing. `pnpm check` runs formatting, type checking, tests, the library build and a fresh tarball install with ESM, CommonJS, server import and strict TypeScript consumers. The showcase build has a separate command. GitHub CI runs both on Node 22 and 24.
 
-Open an [issue](https://github.com/NikoKaranatsios/unfold-nav/issues) with a minimal pages array, options, browser/version, viewport and steps to reproduce. For UI issues, include the theme, font and a screenshot if possible. Keep pull requests focused and explain the resulting behavior and how you checked it.
+For vulnerabilities, follow the private reporting process in [SECURITY.md](SECURITY.md).
+For other bugs, open an [issue](https://github.com/NikoKaranatsios/unfold-nav/issues) with a minimal pages array, options, browser/version, viewport and steps to reproduce. For UI issues, include the theme, font and a screenshot if possible. Keep pull requests focused and explain the resulting behavior and how you checked it.
 
 For a release, update the version and changelog, run the checks, review `npm pack --dry-run`, and follow the README publishing instructions. Build output, local launch settings and npm credentials do not belong in commits.
